@@ -1,5 +1,6 @@
 #pragma once
 
+#include "cmdeck/abi/abi.h"
 #include "cmdeck/abi/extensions.h"
 #include "cmdeck/abi/ipc_abi.h"
 #include "cmdeck/abi/syscall_abi.h"
