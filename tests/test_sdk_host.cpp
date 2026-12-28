@@ -8,10 +8,10 @@ extern "C" keel::i32 cmdeck_app_main(keel::u64 /*argc*/, const char* const* /*ar
 
 keel::i32 main() {
     using namespace cmdeck;
-    if (kExtApp != ".app" || kExtKernelModule != ".kmod" || kExtScript != ".nk") {
+    if constexpr (kExtApp != ".app" || kExtDriver != ".drv" || kExtScript != ".nk") {
         return 1;
     }
-    if (sizeof(CmdeckIpcMsgHeader) != 16u) {
+    if constexpr (sizeof(CmdeckIpcMsgHeader) != 16u) {
         return 2;
     }
     keel::println("cmdeck test_sdk_host: passed=2 failed=0");
