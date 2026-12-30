@@ -8,7 +8,10 @@
 
 namespace cmdeck::sdk {
 
+using cmdeck::CmdeckSysEndpointV4;
+using cmdeck::CmdeckSysPollItem;
 using cmdeck::SyscallId;
+using cmdeck::SysSockOpt;
 
 // Raw architecture syscall trampoline implemented in src/user_rt.cpp.
 [[nodiscard]] i64 sys_call(SyscallId id,
@@ -110,6 +113,86 @@ using cmdeck::SyscallId;
 
 [[nodiscard]] inline i64 sys_random_bytes(void* buf, usize len) noexcept {
     return sys_call(SyscallId::RandomBytes, as<u64>(reinterpret_cast<usize>(buf)), as<u64>(len));
+}
+
+// --- High-Throughput Network & Jumbo FMC Streaming Syscalls ---
+
+[[nodiscard]] constexpr u32 pack_ipv4_host(u8 a, u8 b, u8 c, u8 d) noexcept {
+    return (as<u32>(a) << 24) | (as<u32>(b) << 16) | (as<u32>(c) << 8) | as<u32>(d);
+}
+
+[[nodiscard]] inline i64 sys_udp_open(u32 bind_ipv4_host, u16 bind_port, usize recv_buf_bytes = 0u) noexcept {
+    return sys_call(SyscallId::UdpOpen, as<u64>(bind_ipv4_host), as<u64>(bind_port), as<u64>(recv_buf_bytes));
+}
+
+[[nodiscard]] inline i64 sys_udp_send_to(u64 udp_handle,
+                                         u32 dst_ipv4_host,
+                                         u16 dst_port,
+                                         const void* buf,
+                                         usize len) noexcept {
+    return sys_call(SyscallId::UdpSendTo,
+                    udp_handle,
+                    as<u64>(dst_ipv4_host),
+                    as<u64>(dst_port),
+                    as<u64>(reinterpret_cast<usize>(buf)),
+                    as<u64>(len));
+}
+
+[[nodiscard]] inline i64 sys_udp_recv_from(u64 udp_handle,
+                                           void* buf,
+                                           usize cap,
+                                           CmdeckSysEndpointV4* out_src = nullptr,
+                                           u64 timeout_ms = 0xFFFFFFFFFFFFFFFFULL) noexcept {
+    return sys_call(SyscallId::UdpRecvFrom,
+                    udp_handle,
+                    as<u64>(reinterpret_cast<usize>(buf)),
+                    as<u64>(cap),
+                    as<u64>(reinterpret_cast<usize>(out_src)),
+                    timeout_ms);
+}
+
+[[nodiscard]] inline i64 sys_tcp_connect(u32 remote_ipv4_host,
+                                         u16 remote_port,
+                                         u64 timeout_ms = 10000ULL,
+                                         usize recv_buf_bytes = 0u) noexcept {
+    return sys_call(SyscallId::TcpConnect,
+                    as<u64>(remote_ipv4_host),
+                    as<u64>(remote_port),
+                    timeout_ms,
+                    as<u64>(recv_buf_bytes));
+}
+
+[[nodiscard]] inline i64 sys_tcp_listen(u32 bind_ipv4_host, u16 bind_port, u32 backlog = 32u) noexcept {
+    return sys_call(SyscallId::TcpListen, as<u64>(bind_ipv4_host), as<u64>(bind_port), as<u64>(backlog));
+}
+
+[[nodiscard]] inline i64 sys_tcp_accept(u64 listener_handle,
+                                        u64 timeout_ms = 0xFFFFFFFFFFFFFFFFULL,
+                                        CmdeckSysEndpointV4* out_peer = nullptr) noexcept {
+    return sys_call(SyscallId::TcpAccept,
+                    listener_handle,
+                    timeout_ms,
+                    as<u64>(reinterpret_cast<usize>(out_peer)));
+}
+
+[[nodiscard]] inline i64 sys_sock_setopt(u64 sock_handle, SysSockOpt opt, u64 value) noexcept {
+    return sys_call(SyscallId::SockSetOpt, sock_handle, as<u64>(to_underlying(opt)), value);
+}
+
+[[nodiscard]] inline i64 sys_poll(CmdeckSysPollItem* items, usize count, u64 timeout_ms) noexcept {
+    return sys_call(SyscallId::Poll,
+                    as<u64>(reinterpret_cast<usize>(items)),
+                    as<u64>(count),
+                    timeout_ms);
+}
+
+[[nodiscard]] inline i64 sys_net_set_mtu(u32 mtu) noexcept {
+    return sys_call(SyscallId::NetSetMtu, as<u64>(mtu));
+}
+
+[[nodiscard]] inline u32 sys_net_get_mtu() noexcept {
+    const i64 r = sys_call(SyscallId::NetGetMtu);
+    return (r > 0) ? as<u32>(r) : 1500u;
 }
 
 } // namespace cmdeck::sdk
