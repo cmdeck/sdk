@@ -8,7 +8,7 @@ extern "C" keel::i32 cmdeck_app_main(keel::u64 /*argc*/, const char* const* /*ar
 
 keel::i32 main() {
     using namespace cmdeck;
-    if constexpr (kExtApp != ".app" || kExtDriver != ".drv" || kExtScript != ".nk") {
+    if constexpr (kExtApp != ".app" || kExtDriver != ".drv" || kExtScript != ".m") {
         return 1;
     }
     if constexpr (sizeof(CmdeckIpcMsgHeader) != 16u) {
